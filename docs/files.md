@@ -177,6 +177,13 @@ is made again if it's gone; if the name is taken there, it gets a number),
 **Delete for good** (Delete, or the menu) and **Empty Trash** ask first.
 Inside the Trash nothing can be renamed, cut or pasted into.
 
+Something deleted on another disk (a USB drive, a second disk) goes to that
+disk's own Trash, and the Trash place shows it too: restoring it puts it
+back on its disk, and **Empty Trash** empties every Trash, saying how much
+it frees on each disk. A name taken by something in another Trash shows
+with the disk's name after it ("photo.jpg (T5)"). This needs spored (see
+[spored](../spored/README.md)); without it, only the home Trash shows.
+
 Outside it, **Delete for good** (Shift+Delete, or the menu) skips the Trash:
 it also asks first, and what it deletes can't be restored.
 

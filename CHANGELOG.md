@@ -6,6 +6,15 @@ newest first. A line is added here each time something new reaches `main`.
 
 ## Unreleased
 
+### December 16
+
+- **The Trash shows what you deleted on other disks.** Something deleted on
+  a USB drive goes to that drive's own Trash, which Files didn't show: it
+  couldn't be restored from there and emptying the Trash never freed its
+  space. Now the Trash place shows every disk's, restoring puts things
+  back on their disk, and Empty Trash empties them all and says how much
+  it frees on each. It's done by spored.
+
 ### December 14
 
 - The GTK3 theme imports `~/.config/gtk-3.0/thunar.css` only if it's there:

@@ -217,9 +217,10 @@ controls. Its windows are regular windows (`FloatingWindow`, app id
   (and GTK apps start a new one over it), so a list that doesn't look as
   GLib writes it is left alone.
 - `FileOps.qml`: copy, cut and paste (and drops, with `transfer`), rename,
-  new folder and the Trash (sending, and in the home Trash restoring,
-  deleting for good and emptying, by the freedesktop spec, without needing
-  gvfs), compressing and extracting (bsdtar, with what it has read for the
+  new folder and the Trash (sending with gio trash; restoring, deleting
+  for good and emptying, by the freedesktop spec, without needing gvfs: in
+  every Trash, other disks' too, with spored, and in the home one with the
+  scripts), compressing and extracting (bsdtar, with what it has read for the
   progress), one for every window (a shared clipboard), one job at a time.
   The work is done by coreutils, gio and bsdtar in small scripts that get
   the paths as arguments. Copy and cut also share to the system's

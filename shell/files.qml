@@ -130,6 +130,13 @@ ShellRoot {
     DrivesService {
         id: fileDrives
     }
+    // A disk plugged in or out: its Trash comes or goes from the Trash place.
+    Connections {
+        target: fileDrives
+        function onDrivesChanged(): void {
+            fileOps.refreshTrash()
+        }
+    }
 
     // The favorite folders on the left (GTK's bookmarks), for every window.
     Bookmarks {

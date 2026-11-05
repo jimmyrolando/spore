@@ -16,7 +16,8 @@ import "fileutil.js" as Util
 //
 // The Recent place (`folder` is Util.recentPath) isn't a folder: its
 // entries come from Recents.qml, newest first and not sorted again, each
-// with a name of its own (pathOf() says where it is).
+// with a name of its own (pathOf() says where it is). Nor is the Trash
+// place with spored: every Trash in one list (fillTrash).
 QtObject {
     id: root
 
@@ -32,11 +33,22 @@ QtObject {
     property Recents recents: null
     readonly property bool recent: folder === Util.recentPath
 
-    readonly property var model: filterText ? matches : recent ? recentList : proxy
+    // The Trash place with spored: every Trash (the home one and each disk's,
+    // FileOps.trashes) in one list, sorted here like a folder. Each entry
+    // keeps its name; one already taken by another Trash's gets the disk's
+    // name after it, "photo.jpg (T5)" (pathOf() says where it really is).
+    property FileOps trashFeed: null
+    readonly property bool trashMerged: trashFeed !== null && trashFeed.trashListed && folder === trashFeed.trashFiles
+
+    // Recent or the merged Trash: not a folder, a list of their own.
+    readonly property bool listedPlace: recent || trashMerged
+    readonly property ListModel placeList: recent ? recentList : trashList
+
+    readonly property var model: filterText ? matches : listedPlace ? placeList : proxy
     // Entries shown (filtered) and in the folder.
     property int count: 0
-    readonly property int totalCount: recent ? recentList.count : source.count
-    readonly property bool ready: recent ? recents !== null && recents.loaded : source.status === FolderListModel.Ready
+    readonly property int totalCount: listedPlace ? placeList.count : source.count
+    readonly property bool ready: recent ? recents !== null && recents.loaded : trashMerged ? true : source.status === FolderListModel.Ready
     // The names in the folder (name -> true), shown or not: the window keeps
     // its selection to the ones still there.
     property var present: ({})
@@ -93,7 +105,7 @@ QtObject {
         // needs. Until then "/", a few entries that are always there: with
         // none, the model lists the process's working folder, which can be a
         // huge one (spore-files run from a terminal there).
-        folder: root.folder && !root.recent ? Util.folderUri(root.folder) : "file:///"
+        folder: root.folder && !root.listedPlace ? Util.folderUri(root.folder) : "file:///"
         showDirsFirst: false
         showDotAndDotDot: false
         showHidden: root.showHidden
@@ -129,18 +141,70 @@ QtObject {
         changed()
     }
 
+    property ListModel trashList: ListModel {}
+    // Name shown -> { path, origin, deleted, disk }.
+    property var trashByName: ({})
+
+    onTrashMergedChanged: fillTrash()
+    onSortByChanged: if (trashMerged) fillTrash()
+    onDescendingChanged: if (trashMerged) fillTrash()
+
+    property Connections trashFeedConnection: Connections {
+        target: root.trashFeed
+        function onTrashesChanged() { if (root.trashMerged) root.fillTrash() }
+    }
+
+    function fillTrash(): void {
+        const items = []
+        const byName = {}
+        if (trashMerged) {
+            for (const t of trashFeed.trashes) {
+                for (const e of t.entries) {
+                    let name = e.name
+                    if (byName[name]) {
+                        const base = name + " (" + t.disk + ")"
+                        name = base
+                        for (let k = 2; byName[name]; k++) name = base + " " + k
+                    }
+                    byName[name] = { path: e.path, origin: e.origin, deleted: e.deleted, disk: t.disk }
+                    items.push({ fileName: name, filePath: e.path, fileIsDir: e.isDir, fileSize: e.size,
+                        fileModified: new Date(e.modified), suffix: Util.extension(e.name) })
+                }
+            }
+        }
+        // As the proxy sorts a folder: folders first, then the column, then
+        // the name ("img2" before "img10").
+        const sign = descending ? -1 : 1
+        items.sort((a, b) => {
+            if (a.fileIsDir !== b.fileIsDir) return a.fileIsDir ? -1 : 1
+            let order = 0
+            if (sortBy === "size") order = a.fileSize - b.fileSize
+            else if (sortBy === "modified") order = a.fileModified - b.fileModified
+            else if (sortBy === "kind") order = Util.naturalCompare(a.suffix, b.suffix)
+            if (order !== 0) return sign * order
+            return (sortBy === "name" ? sign : 1) * Util.naturalCompare(a.fileName, b.fileName)
+        })
+        trashByName = byName
+        trashList.clear()
+        if (items.length) trashList.append(items.map(i => ({
+            fileName: i.fileName, filePath: i.filePath, fileIsDir: i.fileIsDir, fileSize: i.fileSize, fileModified: i.fileModified
+        })))
+        changed()
+    }
+
     // Where the entry called `name` is.
     function pathOf(name: string): string {
         if (recent) return recents ? recents.pathByName[name] || "" : ""
+        if (trashMerged) return trashByName[name] ? trashByName[name].path : ""
         return folder === "/" ? "/" + name : folder + "/" + name
     }
 
     // Every entry, shown or not: [{ path, isDir }] (the thumbnails).
     function all(): var {
         const out = []
-        if (recent) {
-            for (let i = 0; i < recentList.count; i++) {
-                const e = recentList.get(i)
+        if (listedPlace) {
+            for (let i = 0; i < placeList.count; i++) {
+                const e = placeList.get(i)
                 out.push({ path: e.filePath, isDir: e.fileIsDir })
             }
         } else {
@@ -175,8 +239,8 @@ QtObject {
         if (filterText) refilterSoon.restart()
         else countShown()
         const names = {}
-        if (recent) {
-            for (let i = 0; i < recentList.count; i++) names[recentList.get(i).fileName] = true
+        if (listedPlace) {
+            for (let i = 0; i < placeList.count; i++) names[placeList.get(i).fileName] = true
         } else {
             for (let i = 0; i < source.count; i++) names[source.get(i, "fileName")] = true
         }
@@ -187,16 +251,16 @@ QtObject {
     // The proxy only sorts, so it has as many rows as the source: asking it
     // (rowCount) crashed Quickshell on Qt 6.12.0 (create_mapping).
     function countShown(): void {
-        count = filterText ? matches.count : recent ? recentList.count : source.count
+        count = filterText ? matches.count : listedPlace ? placeList.count : source.count
     }
 
     function refilter(): void {
         refilterSoon.stop()
         const found = []
-        if (filterText && recent) {
+        if (filterText && listedPlace) {
             const needle = filterText.toLowerCase()
-            for (let i = 0; i < recentList.count; i++) {
-                const e = recentList.get(i)
+            for (let i = 0; i < placeList.count; i++) {
+                const e = placeList.get(i)
                 if (e.fileName.toLowerCase().includes(needle))
                     found.push({ fileName: e.fileName, filePath: e.filePath, fileIsDir: e.fileIsDir, fileSize: e.fileSize, fileModified: e.fileModified })
             }
@@ -233,8 +297,8 @@ QtObject {
                 modified: match.fileModified
             }
         }
-        if (recent) {
-            const e = recentList.get(row)
+        if (listedPlace) {
+            const e = placeList.get(row)
             return { name: e.fileName, path: e.filePath, isDir: e.fileIsDir, size: e.fileSize, modified: e.fileModified }
         }
         const i = proxy.mapToSource(proxy.index(row, 0)).row
@@ -253,9 +317,9 @@ QtObject {
     // don't count: their size would take reading them).
     function sizeOf(names: var): real {
         let bytes = 0
-        if (recent) {
-            for (let i = 0; i < recentList.count; i++) {
-                const e = recentList.get(i)
+        if (listedPlace) {
+            for (let i = 0; i < placeList.count; i++) {
+                const e = placeList.get(i)
                 if (names[e.fileName] && !e.fileIsDir) bytes += e.fileSize
             }
             return bytes
@@ -275,9 +339,9 @@ QtObject {
             }
             return -1
         }
-        if (recent) {
-            for (let i = 0; i < recentList.count; i++) {
-                if (recentList.get(i).fileName === name) return i
+        if (listedPlace) {
+            for (let i = 0; i < placeList.count; i++) {
+                if (placeList.get(i).fileName === name) return i
             }
             return -1
         }
@@ -297,9 +361,9 @@ QtObject {
                 if (wanted.has(matches.get(row).fileName)) return row
             return -1
         }
-        if (recent) {
-            for (let i = 0; i < recentList.count; i++)
-                if (wanted.has(recentList.get(i).fileName)) return i
+        if (listedPlace) {
+            for (let i = 0; i < placeList.count; i++)
+                if (wanted.has(placeList.get(i).fileName)) return i
             return -1
         }
         // The source isn't in the order shown: the lowest row of them all.

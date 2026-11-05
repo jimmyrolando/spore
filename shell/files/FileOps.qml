@@ -202,24 +202,71 @@ QtObject {
     }
 
     // The Trash, the home one as the freedesktop spec has it: files/ with what
-    // was deleted and info/ with where each came from. (Things deleted on
-    // another disk go to that disk's own Trash, which isn't shown here.)
+    // was deleted and info/ with where each came from. Its files/ is the
+    // Trash place's path.
     readonly property string trashDir: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/Trash"
     readonly property string trashFiles: trashDir + "/files"
 
     // It may not exist yet (nothing ever deleted): the Trash place needs it
     // (made in Component.onCompleted, below).
 
-    // Back where they came from: `names` are in the Trash's files/.
-    function restore(origin: var, names: var): void {
-        if (names.length) run({ kind: "restore", origin: origin, names: names, folder: trashFiles })
+    // Things deleted on another disk go to that disk's own Trash (gio trash
+    // makes it: T5/.Trash-1000). With spored, the Trash place shows them all
+    // (spored/trash.go) and restoring, deleting and emptying reach them too;
+    // without it, only the home one, as a folder.
+    // [{ dir, files, disk ("" for the home one), entries: [{ name, path,
+    // isDir, size, modified, origin, deleted }] }]
+    property var trashes: []
+    // spored's list came (else the Trash place is the home one's folder).
+    property bool trashListed: false
+    // Each Trash's files/: in one, or in a folder inside it, is in the Trash.
+    readonly property var trashRoots: [trashFiles].concat(trashes.map(t => t.files).filter(f => f !== trashFiles))
+    // The list's signature: asked again, spored says only if it changed.
+    property string trashSince: ""
+    property int trashListId: 0
+    // Asked while a list was on its way: asked again when it comes.
+    property bool trashAgain: false
+    // Windows showing the Trash: while there are any, it's looked at again
+    // every few seconds (something deleted by another app shows up).
+    property int trashWatchers: 0
+
+    function isTrashPath(path: string): bool {
+        return trashRoots.some(r => path === r || path.startsWith(r + "/"))
+    }
+
+    function refreshTrash(): void {
+        if (engine.state !== "ready") return
+        if (trashListId) {
+            trashAgain = true
+            return
+        }
+        trashListId = ++engine.lastId
+        engine.send({ id: trashListId, op: "trash", since: trashSince })
+    }
+
+    function watchTrash(on: bool): void {
+        trashWatchers = Math.max(0, trashWatchers + (on ? 1 : -1))
+        if (on) refreshTrash()
+    }
+
+    property Timer trashPoll: Timer {
+        interval: 3000
+        repeat: true
+        running: root.engine.state === "ready" && root.trashWatchers > 0
+        onTriggered: root.refreshTrash()
+    }
+
+    // Back where they came from: `paths` are at the top of a Trash.
+    function restore(origin: var, paths: var): void {
+        if (paths.length) run({ kind: "restore", origin: origin, paths: paths, names: paths.map(baseName), folder: trashFiles })
     }
 
     // Gone for good (asked first by the window).
-    function purge(origin: var, names: var): void {
-        if (names.length) run({ kind: "purge", origin: origin, names: names, folder: trashFiles })
+    function purge(origin: var, paths: var): void {
+        if (paths.length) run({ kind: "purge", origin: origin, paths: paths, names: paths.map(baseName), folder: trashFiles })
     }
 
+    // Every Trash (with spored; else the home one).
     function emptyTrash(origin: var): void {
         run({ kind: "empty", origin: origin, folder: trashFiles })
     }
@@ -289,13 +336,15 @@ QtObject {
             start(job, { op: "remove", paths: job.paths }, ["sh", "-c", writableScript + removeScript, "_"].concat(job.paths))
         } else if (job.kind === "restore") {
             status = "Restoring " + (job.names.length === 1 ? "“" + job.names[0] + "”" : job.names.length + " items")
-            worker.start(["sh", "-c", freeScript + restoreScript, "_", trashDir].concat(job.names))
+            start(job, { op: "restore", paths: job.paths },
+                ["sh", "-c", freeScript + restoreScript, "_", trashDir].concat(job.names))
         } else if (job.kind === "purge") {
             status = "Deleting " + (job.names.length === 1 ? "“" + job.names[0] + "”" : job.names.length + " items") + " for good"
-            worker.start(["sh", "-c", writableScript + purgeScript, "_", trashDir].concat(job.names))
+            start(job, { op: "purge", paths: job.paths },
+                ["sh", "-c", writableScript + purgeScript, "_", trashDir].concat(job.names))
         } else if (job.kind === "empty") {
             status = "Emptying the Trash"
-            worker.start(["sh", "-c", writableScript + emptyScript, "_", trashDir])
+            start(job, { op: "empty" }, ["sh", "-c", writableScript + emptyScript, "_", trashDir])
         }
     }
 
@@ -670,7 +719,7 @@ QtObject {
     // Without it (installed with no Go) or if it speaks another protocol (dev
     // mode: this QML from the checkout, spored from the package), the scripts
     // above do everything, as they did before spored.
-    readonly property int engineProtocol: 2
+    readonly property int engineProtocol: 3
 
     property Process engine: Process {
         // "starting" (waiting for its hello), "ready" or "off".
@@ -742,12 +791,26 @@ QtObject {
         if (message.hello !== undefined) {
             if (message.protocol === engineProtocol) {
                 engine.state = "ready"
+                refreshTrash()
             } else {
                 console.warn("spored speaks protocol " + message.protocol + ", Files " + engineProtocol + ": using the scripts")
                 engine.state = "off"
                 engine.running = false
             }
             if (!current) next()
+            return
+        }
+        if (message.id === trashListId && trashListId) {
+            trashListId = 0
+            if (!message.unchanged) {
+                trashSince = message.since || ""
+                trashes = message.trash || []
+                trashListed = true
+            }
+            if (trashAgain) {
+                trashAgain = false
+                refreshTrash()
+            }
             return
         }
         const report = counts[message.id]
@@ -775,6 +838,7 @@ QtObject {
             if (job.kind === "transfer") job.placed = names
             const exitCode = message.canceled ? 130 : message.error ? 1 : 0
             const lines = job.kind === "check" || job.kind === "mkdir" ? names
+                : job.kind === "restore" ? names.map(n => "RESTORED " + n).concat(error)
                 : job.kind === "rename" && message.code === "exists" ? ["EXISTS"] : error
             finish(exitCode, lines)
         }
@@ -786,6 +850,12 @@ QtObject {
         if (engine.state === "off") return
         const waiting = engine.state === "starting"
         engine.state = "off"
+        // The Trash place goes back to the home one's folder.
+        trashListId = 0
+        trashAgain = false
+        trashListed = false
+        trashes = []
+        trashSince = ""
         // (An older spored, without `files`, doesn't say hello: it's stopped.)
         engine.running = false
         // Counts under way stop (the quick view lets go of their numbers).
@@ -908,6 +978,8 @@ QtObject {
             if (exitCode !== 0) failed(job.origin, "Couldn't empty the Trash" + reason())
             else finished(job.origin, "empty", "", [])
         }
+        // What it changed shows in the Trash place.
+        if (["trash", "restore", "purge", "empty", "transfer"].includes(job.kind)) refreshTrash()
         ending = false
         if (said) jobEnded(past(said), job.error || "", (Date.now() - job.started) / 1000)
         next()

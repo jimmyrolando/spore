@@ -261,7 +261,10 @@ FloatingWindow {
     // In it (or in a folder inside it): what's here can be restored or deleted
     // for good, not renamed, cut or pasted into. Only what's at its top can be
     // restored (it has its record of where it came from).
-    readonly property bool inTrash: folder === ops.trashFiles || folder.startsWith(ops.trashFiles + "/")
+    // With spored, also in another disk's Trash (a folder deleted on the T5,
+    // opened from the Trash place).
+    readonly property bool inTrash: ops.trashRoots.some(r => folder === r || folder.startsWith(r + "/"))
+    onInTrashChanged: ops.watchTrash(inTrash)
     // The Recent place: not a folder, so nothing is pasted, made, extracted,
     // zipped, renamed or dropped into it (what's in it can still be opened,
     // copied, cut, dragged out or sent to the Trash, from where it really is).
@@ -272,21 +275,31 @@ FloatingWindow {
     // Where the selected thing came from and when (its .trashinfo).
     FileView {
         id: trashInfo
-        path: root.trashTop && root.current ? root.ops.trashDir + "/info/" + root.current.name + ".trashinfo" : ""
+        path: root.trashTop && !folders.trashMerged && root.current ? root.ops.trashDir + "/info/" + root.current.name + ".trashinfo" : ""
         blockLoading: true
         printErrors: false
     }
     readonly property string trashOrigin: {
-        if (!trashTop || !current || !trashInfo.loaded) return ""
-        const text = trashInfo.text()
-        const path = (text.match(/^Path=(.*)$/m) || [])[1]
-        const date = (text.match(/^DeletionDate=(.*)$/m) || [])[1]
-        if (!path) return ""
-        let where = Util.parentOf(path)
-        try {
-            where = decodeURIComponent(where)
-        } catch (e) {
-            // A badly encoded record: shown as it is.
+        if (!trashTop || !current) return ""
+        let where = "", date = ""
+        if (folders.trashMerged) {
+            // spored read it (decoded, and whole for another disk's).
+            const info = folders.trashByName[current.name]
+            if (!info || !info.origin) return ""
+            where = Util.parentOf(info.origin)
+            date = info.deleted
+        } else {
+            if (!trashInfo.loaded) return ""
+            const text = trashInfo.text()
+            const path = (text.match(/^Path=(.*)$/m) || [])[1]
+            date = (text.match(/^DeletionDate=(.*)$/m) || [])[1] || ""
+            if (!path) return ""
+            where = Util.parentOf(path)
+            try {
+                where = decodeURIComponent(where)
+            } catch (e) {
+                // A badly encoded record: shown as it is.
+            }
         }
         if (where === home || where.startsWith(home + "/")) where = "~" + where.slice(home.length)
         return "From " + where + (date ? ", deleted " + Util.shortDate(new Date(date), timeFormat) : "")
@@ -303,7 +316,8 @@ FloatingWindow {
             text: "Delete " + (names.length === 1 ? "“" + names[0] + "”" : items(names.length)) + " for good?",
             detail: "It can't be undone.",
             action: "purge",
-            names: names
+            names: names,
+            paths: names.map(pathOf)
         }
     }
 
@@ -321,27 +335,69 @@ FloatingWindow {
 
     function askToEmpty(): void {
         if (!trashTop || folders.totalCount === 0) return
+        stopEmptyCounts()
+        emptySizes = ({})
         confirmation = {
             text: "Empty the Trash?",
-            detail: "The " + items(folders.totalCount) + " in it will be deleted for good. It can't be undone.",
+            detail: emptyDetail(),
             action: "empty",
             names: []
         }
+        // What each Trash frees, as it's counted (spored's count).
+        if (!folders.trashMerged) return
+        for (const t of ops.trashes) {
+            if (!t.entries.length) continue
+            const dir = t.dir
+            const id = ops.countFolder(t.files, (count) => {
+                if (!count) return
+                const sizes = Object.assign({}, emptySizes)
+                sizes[dir] = count.bytes
+                emptySizes = sizes
+                if (confirmation && confirmation.action === "empty")
+                    confirmation = Object.assign({}, confirmation, { detail: emptyDetail() })
+            })
+            if (id) emptyCounts.push(id)
+        }
+    }
+
+    // Trash (dir) -> bytes, and the counts under way, while emptying is asked.
+    property var emptySizes: ({})
+    property var emptyCounts: []
+
+    function stopEmptyCounts(): void {
+        for (const id of emptyCounts) ops.stopCounting(id)
+        emptyCounts = []
+    }
+
+    // "The 195 items in it (640 MB) will be deleted for good", or, with
+    // other disks' too, how much on each.
+    function emptyDetail(): string {
+        const end = " It can't be undone."
+        const size = (dir) => emptySizes[dir] !== undefined ? " (" + Util.humanSize(emptySizes[dir]) + ")" : ""
+        const full = folders.trashMerged ? ops.trashes.filter(t => t.entries.length) : []
+        if (full.length <= 1) {
+            const dir = full.length ? full[0].dir : ""
+            const on = full.length && full[0].disk ? " on “" + full[0].disk + "”" : ""
+            return "The " + items(folders.totalCount) + " in it" + on + size(dir) + " will be deleted for good." + end
+        }
+        return "Deleted for good: " + full.map(t => items(t.entries.length) + size(t.dir)
+            + (t.disk ? " on “" + t.disk + "”" : " here")).join(", ") + "." + end
     }
 
     function confirmed(value: string): void {
         const asked = confirmation
         confirmation = null
+        stopEmptyCounts()
         focusView()
         if (!asked || value !== "delete") return
         if (asked.action !== "empty") landAfterDeleting(asked.names.map(Util.baseName))
-        if (asked.action === "purge") ops.purge(root, asked.names)
+        if (asked.action === "purge") ops.purge(root, asked.paths)
         else if (asked.action === "remove") ops.remove(root, asked.names)
         else if (asked.action === "empty") ops.emptyTrash(root)
     }
 
     function restoreSelection(): void {
-        if (trashTop) ops.restore(root, Object.keys(selection))
+        if (trashTop) ops.restore(root, selectedPaths())
     }
 
     // --- USB drives ---
@@ -426,6 +482,7 @@ FloatingWindow {
         id: folders
         folder: root.folder
         recents: root.recents
+        trashFeed: root.ops
         showHidden: root.showHidden
         sortBy: root.sortBy
         descending: root.descending
@@ -505,6 +562,9 @@ FloatingWindow {
     // "forward" (they move through the history differently). Asked for while
     // another check runs, it goes next (only the last one).
     function navigate(target: string, how: string): void {
+        // Another disk's Trash, whole: it's in the Trash place (going up from
+        // a folder deleted there).
+        if (target !== ops.trashFiles && ops.trashRoots.includes(target)) target = ops.trashFiles
         const request = { target: target, how: how }
         if (checker.busy) {
             checker.next = request
@@ -813,7 +873,11 @@ FloatingWindow {
     }
 
     // Questions left open when the window closes: nothing is pasted.
-    Component.onDestruction: ops.dropQuestions(root)
+    Component.onDestruction: {
+        ops.dropQuestions(root)
+        if (inTrash) ops.watchTrash(false)
+        stopEmptyCounts()
+    }
 
     // --- Dragging files ---
 
@@ -863,7 +927,7 @@ FloatingWindow {
         if (!paths.length || fromHere && inTrash) return false
         if (trash) return true
         if (!target || target === Util.recentPath || paths.every(p => Util.parentOf(p) === target)) return false
-        if (target === ops.trashFiles || target.startsWith(ops.trashFiles + "/")) return false
+        if (ops.isTrashPath(target)) return false
         return !paths.some(p => target === p || target.startsWith(p + "/"))
     }
 
@@ -1377,6 +1441,7 @@ FloatingWindow {
                     id: pathBar
                     theme: root.theme
                     trashPath: root.ops.trashFiles
+                    trashRoots: root.ops.trashRoots
                     Layout.fillWidth: true
                     Layout.leftMargin: 6
                     Layout.rightMargin: 6

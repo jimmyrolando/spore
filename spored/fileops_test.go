@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -247,7 +248,7 @@ func TestProtocol(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(lines[0], `"protocol":2`) {
+	if !strings.Contains(lines[0], `"protocol":`+strconv.Itoa(filesProtocol)) {
 		t.Errorf("hello: %s", lines[0])
 	}
 	var last event

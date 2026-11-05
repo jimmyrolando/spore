@@ -34,6 +34,9 @@ in one small Go program with no runtime dependencies.
   It also counts what a folder holds for the quick view (Space on a
   folder): files, folders and their weight, growing as it walks, beside
   whatever job is under way; moving on cancels it.
+  And the Trash (trash.go): every one, the home one and each disk's, in
+  one list for the Trash place, restoring, deleting for good and emptying
+  them (sending stays with gio trash, which makes a disk's Trash).
 
   It says hello with a protocol number first. Without spored, or with
   another protocol (dev mode: the QML from the checkout, spored from the
@@ -59,9 +62,7 @@ in one small Go program with no runtime dependencies.
 
 ## Next candidates
 
-1. The Trash (send, restore, purge, empty), following the freedesktop spec,
-   other disks' Trash folders included. Today `gio trash` and scripts.
-2. Mounting, unmounting and ejecting through UDisks2 (today `udisksctl`).
+1. Mounting, unmounting and ejecting through UDisks2 (today `udisksctl`).
 
 Compressing and extracting stay with bsdtar: Go reads neither 7z nor rar.
 

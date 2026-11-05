@@ -337,11 +337,23 @@ cat > "$tmp/terminal" <<EOF
 { env; echo "cwd=\$(pwd)"; } > "$tmp/terminal.part" && mv "$tmp/terminal.part" "$tmp/terminal.env"
 EOF
 chmod +x "$tmp/terminal"
+# A disk for spored's Trash place (SPORE_MOUNTINFO, spored/trash.go): its
+# own mount list, with a folder of the test as the only disk, so emptying the
+# Trash never reaches a real disk's. Its Trash has two things deleted there.
+disk=$tmp/disk
+disk_trash=$disk/.Trash-$(id -u)
+mkdir -p "$disk_trash/files" "$disk_trash/info"
+echo report > "$disk_trash/files/report.pdf"
+printf '[Trash Info]\nPath=Docs/report.pdf\nDeletionDate=2026-11-05T10:00:00\n' > "$disk_trash/info/report.pdf.trashinfo"
+echo other > "$disk_trash/files/notes.txt"
+printf '[Trash Info]\nPath=notes.txt\nDeletionDate=2026-11-05T10:00:00\n' > "$disk_trash/info/notes.txt.trashinfo"
+echo keep > "$disk/keep"
+echo "40 1 250:250 / $disk rw - ext4 /dev/test rw" > "$tmp/mountinfo"
 files_log=$tmp/files.log
 # XDG_DATA_HOME: the Trash is the test's too (gio trash would use the real one).
 env XDG_CONFIG_HOME="$tmp/config" XDG_STATE_HOME="$tmp/xdg-state" XDG_CACHE_HOME="$tmp/cache" \
     XDG_DATA_HOME="$tmp/data" SPORE_STATE_DIR="$tmp/state" WAYLAND_DISPLAY="$disp" NIRI_SOCKET="$sock" \
-    TERMINAL="$tmp/terminal" "$pkg/bin/spore-files" "$sample" > "$files_log" 2>&1 &
+    SPORE_MOUNTINFO="$tmp/mountinfo" TERMINAL="$tmp/terminal" "$pkg/bin/spore-files" "$sample" > "$files_log" 2>&1 &
 files_pid=
 for _ in $(seq 40); do
     for p in $(pgrep -x .quickshell-wra); do
@@ -588,12 +600,19 @@ else
     { [ -f "$sample/Work/img10.jpg" ] && ! [ -e "$sample/img10.jpg" ]; } || bad "Files: moving img10.jpg into Work"
     files_ipc back
     sleep 0.6
-    # The Trash (the test's): restore, delete for good (it asks), empty (it asks).
+    # The Trash (the test's, and the test disk's, in one place): restore,
+    # delete for good (it asks), empty (it asks).
     trash_files=$tmp/data/Trash/files
     files_ipc go "$trash_files"
     sleep 0.8
     expect inTrash true "going into the Trash"
-    expect count 1 "the Trash (“notes (2).txt”)"
+    expect count 3 "the Trash (“notes (2).txt” here, and two on the test disk)"
+    files_ipc select report.pdf
+    files_ipc restore
+    sleep 1
+    [ -f "$disk/Docs/report.pdf" ] || bad "Files: restoring “report.pdf” to the test disk (its folder made again)"
+    [ -e "$disk_trash/info/report.pdf.trashinfo" ] && bad "Files: the record of “report.pdf” stayed"
+    expect count 2 "the Trash after restoring “report.pdf”"
     files_ipc select "notes (2).txt"
     files_ipc restore
     sleep 1
@@ -609,6 +628,8 @@ else
     sleep 1
     files_ipc go "$trash_files"
     sleep 0.8
+    # The disk's “notes.txt” has the name the home one has now.
+    expect count 3 "the Trash with two “notes.txt”"
     files_ipc select notes.txt
     files_ipc purge
     sleep 0.4
@@ -617,11 +638,14 @@ else
     sleep 1
     [ -e "$trash_files/notes.txt" ] && bad "Files: “notes.txt” wasn't deleted for good"
     [ -e "$tmp/data/Trash/info/notes.txt.trashinfo" ] && bad "Files: the record of “notes.txt” stayed"
+    [ -f "$disk_trash/files/notes.txt" ] || bad "Files: deleting the home “notes.txt” took the test disk's"
     files_ipc emptyTrash
     sleep 0.4
     files_ipc answer delete
     sleep 1
     [ -z "$(ls -A "$trash_files")" ] || bad "Files: the Trash isn't empty after emptying it"
+    [ -z "$(find "$disk_trash/files" "$disk_trash/info" -mindepth 1)" ] || bad "Files: the test disk's Trash isn't empty after emptying it"
+    [ -f "$disk/keep" ] && [ -f "$disk/Docs/report.pdf" ] || bad "Files: emptying the Trash took something outside it"
     files_ipc go "$sample"
     sleep 0.6
     # Drag and drop (what a drop does, over IPC): within the disk it moves,

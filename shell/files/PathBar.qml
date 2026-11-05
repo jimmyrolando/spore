@@ -28,18 +28,23 @@ Rectangle {
         input.selectAll()
     }
 
-    // The Trash's files/ (FileOps.trashFiles): it shows as "Trash".
+    // The Trash's files/ (FileOps.trashFiles): it shows as "Trash". And
+    // other disks' Trashes (FileOps.trashRoots): a folder inside one shows
+    // as Trash › folder too, and Trash is the Trash place.
     property string trashPath: ""
+    property var trashRoots: []
 
     // Home › Pictures › Wallpapers, / › nix › store outside home, Trash or
     // Recent.
     readonly property var crumbs: {
         if (folder === Util.recentPath) return [{ label: "Recent", path: folder }]
-        const inTrash = trashPath !== "" && (folder === trashPath || folder.startsWith(trashPath + "/"))
+        const trashRoot = trashPath === "" ? ""
+            : [trashPath].concat(trashRoots).find(r => folder === r || folder.startsWith(r + "/")) || ""
+        const inTrash = trashRoot !== ""
         const inHome = !inTrash && (folder === home || folder.startsWith(home + "/"))
-        const base = inTrash ? trashPath : inHome ? home : ""
+        const base = inTrash ? trashRoot : inHome ? home : ""
         const parts = folder.slice(base.length).split("/").filter(s => s)
-        const out = [{ label: inTrash ? "Trash" : inHome ? "Home" : "/", path: base || "/" }]
+        const out = [{ label: inTrash ? "Trash" : inHome ? "Home" : "/", path: inTrash ? trashPath : base || "/" }]
         let path = base
         for (const part of parts) {
             path += "/" + part

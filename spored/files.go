@@ -27,15 +27,19 @@ import (
 //	→ {"id":8,"event":"count","count":{"files":…,"folders":…,"bytes":…}}
 //	   ("again":true: what an earlier count found, while it's counted again)
 //	→ {"id":8,"event":"done","count":{…},"error":"","canceled":false}
+//	← {"id":9,"op":"trash","since":"…"}
+//	→ {"id":9,"event":"done","trash":[{"dir","files","disk","entries":[…]}],"since":"…"}
+//	   ("unchanged":true and no list: nothing changed since `since`)
+//	← {"id":10,"op":"restore","paths":[…]}   (also "purge"; "empty" with none)
 //
 // One job at a time, in the order they come (the queue, and the questions,
-// are FileOps'). A count (the quick view's, of a folder) isn't a job: it
-// starts at once, beside the job under way, and goes until it's done or
+// are FileOps'). A count (the quick view's, of a folder) and the Trash's list (trash.go)
+// aren't jobs: they start at once, beside the job under way, and goes until it's done or
 // canceled. It ends when stdin closes (Files went), canceling the job
 // under way. Change `protocol` with any change to the messages: in dev mode
 // the QML comes from the checkout and spored from the package, and FileOps
 // goes back to its scripts when they don't match.
-const filesProtocol = 2
+const filesProtocol = 3
 
 type request struct {
 	ID      int      `json:"id"`
@@ -46,6 +50,8 @@ type request struct {
 	Path    string   `json:"path,omitempty"`
 	Name    string   `json:"name,omitempty"`
 	Paths   []string `json:"paths,omitempty"`
+	// trash: the list's signature last time.
+	Since string `json:"since,omitempty"`
 }
 
 type event struct {
@@ -66,6 +72,10 @@ type event struct {
 	Count *count `json:"count,omitempty"`
 	// count: what an earlier count found, while it's counted again.
 	Again bool `json:"again,omitempty"`
+	// trash: every Trash and what's in it, and its signature; or unchanged.
+	Trash     []trashList `json:"trash,omitempty"`
+	Since     string      `json:"since,omitempty"`
+	Unchanged bool        `json:"unchanged,omitempty"`
 }
 
 // What a job reports on the way: the encoder is shared with the reader's
@@ -154,6 +164,14 @@ func runFiles(ctx context.Context, in io.Reader, out io.Writer) {
 			mu.Unlock()
 			continue
 		}
+		if req.Op == "trash" {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				rep.send(runTrashList(ctx, req))
+			}()
+			continue
+		}
 		if req.Op == "count" {
 			ctx, cancel := context.WithCancel(context.Background())
 			mu.Lock()
@@ -239,6 +257,14 @@ func runJob(ctx context.Context, req request, rep *reporter, known *folderCounts
 		res = newFolder(req.Dest)
 	case "remove":
 		res = remove(ctx, req.Paths)
+	case "restore":
+		p := &progress{rep: rep, id: req.ID}
+		res = restore(ctx, req.Paths, p)
+		p.flush()
+	case "purge":
+		res = purge(ctx, req.Paths)
+	case "empty":
+		res = emptyTrashes(ctx)
 	default:
 		res = result{err: "Unknown operation " + req.Op}
 	}
@@ -247,6 +273,19 @@ func runJob(ctx context.Context, req request, rep *reporter, known *folderCounts
 	done.Code = res.code
 	done.Reason = res.reason
 	done.Canceled = res.canceled
+	return done
+}
+
+// The Trash's list, unless nothing changed since the last one.
+func runTrashList(ctx context.Context, req request) event {
+	done := event{ID: req.ID, Event: "done"}
+	since := trashSignature()
+	if req.Since != "" && req.Since == since {
+		done.Unchanged = true
+		return done
+	}
+	done.Trash = listTrashes(ctx)
+	done.Since = since
 	return done
 }
 
