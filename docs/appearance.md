@@ -118,7 +118,7 @@ the mode changes:
 | App | What it writes | When it shows |
 |---|---|---|
 | Portal / GTK3 | dconf: `color-scheme`, `gtk-theme`, `icon-theme` | live |
-| GTK3 (Thunar, etc.) | its own theme, `~/.local/share/themes/spore-{a,b}`, which imports `adw-gtk3(-dark)` and `~/.config/gtk-3.0/thunar.css` and defines libadwaita's colors; `~/.config/gtk-3.0/gtk.css` stays empty | live: GTK3 only reads `gtk.css` at startup, but reloads the theme when `gtk-theme` changes, which is why it alternates between `a` and `b` |
+| GTK3 (Thunar, etc.) | its own theme, `~/.local/share/themes/spore-{a,b}`, which imports `adw-gtk3(-dark)` (and `~/.config/gtk-3.0/thunar.css`, if there is one) and defines libadwaita's colors; `~/.config/gtk-3.0/gtk.css` stays empty | live: GTK3 only reads `gtk.css` at startup, but reloads the theme when `gtk-theme` changes, which is why it alternates between `a` and `b` |
 | GTK4 / libadwaita | `~/.config/gtk-4.0/gtk.css` with the same colors (libadwaita ignores `gtk-theme`) | on reopen |
 | kitty | `~/.local/state/spore/kitty-{dark,light}.conf`, linked as `~/.config/kitty/*-theme.auto.conf` (if `~/.config/kitty` exists) | live (SIGUSR1; on NixOS the process is called `.kitty-wrapped`) |
 | Kate / KDE | the `[Colors:*]` groups of `~/.config/kdeglobals` and `Color Theme` in `katerc` | on reopen |

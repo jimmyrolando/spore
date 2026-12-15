@@ -6,6 +6,11 @@ newest first. A line is added here each time something new reaches `main`.
 
 ## Unreleased
 
+### December 14
+
+- The GTK3 theme imports `~/.config/gtk-3.0/thunar.css` only if it's there:
+  without Thunar, GTK apps no longer log an error for the missing file.
+
 ### November 24
 
 - **Receiving with LocalSend.** Turn on `localsend.enabled` in

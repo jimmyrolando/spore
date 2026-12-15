@@ -24,8 +24,8 @@ gio mime inode/directory spore-files.desktop
 ```
 
 A browser's "Show in folder" goes another way, the `FileManager1` D-Bus
-service, which Files doesn't provide: that still opens Thunar or whichever
-file manager provides it.
+service. spored provides it, so it opens Files with the file selected (see
+[spored/README.md](../spored/README.md)).
 
 ## What it does
 
