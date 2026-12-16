@@ -4,6 +4,13 @@ Spore is my daily driver, and it grows with what I find I'm missing. This is
 what has been added since [v0.1.0](https://github.com/jimmyrolando/spore/releases/tag/v0.1.0),
 newest first. A line is added here each time something new reaches `main`.
 
+## Unreleased
+
+### December 16
+
+- Deleting or restoring in the Trash no longer loads every picture in it
+  again: only the row that changed is touched, as in any folder.
+
 ## v0.4.0, December 16, 2026
 
 ### December 16

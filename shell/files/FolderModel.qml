@@ -189,11 +189,41 @@ QtObject {
             return (sortBy === "name" ? sign : 1) * Util.naturalCompare(a.fileName, b.fileName)
         })
         trashByName = byName
-        trashList.clear()
-        if (items.length) trashList.append(items.map(i => ({
+        syncTrashList(items.map(i => ({
             fileName: i.fileName, filePath: i.filePath, fileIsDir: i.fileIsDir, fileSize: i.fileSize, fileModified: i.fileModified
         })))
         changed()
+    }
+
+    // Makes trashList the rows given touching only what changed, as
+    // FolderListModel does for a folder: emptying and refilling it remade
+    // every row, and every picture in the Trash was decoded again each time
+    // something was deleted or restored. Rows are known by their path.
+    function syncTrashList(rows: var): void {
+        const wanted = {}
+        for (const r of rows) wanted[r.filePath] = true
+        const placed = {}
+        let i = 0
+        for (const r of rows) {
+            // Ahead of here: what's gone, or a row already placed earlier
+            // (the order changed), goes.
+            while (i < trashList.count) {
+                const path = trashList.get(i).filePath
+                if (wanted[path] && !placed[path]) break
+                trashList.remove(i)
+            }
+            const e = i < trashList.count ? trashList.get(i) : null
+            if (e && e.filePath === r.filePath) {
+                if (e.fileName !== r.fileName || e.fileSize !== r.fileSize || e.fileIsDir !== r.fileIsDir
+                        || +e.fileModified !== +r.fileModified)
+                    trashList.set(i, r)
+            } else {
+                trashList.insert(i, r)
+            }
+            placed[r.filePath] = true
+            i++
+        }
+        if (trashList.count > i) trashList.remove(i, trashList.count - i)
     }
 
     // A .trashinfo's DeletionDate ("2026-12-16T16:12:05", local time) in ms;
