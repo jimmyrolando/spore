@@ -115,6 +115,38 @@ func TestFindTrashes(t *testing.T) {
 	}
 }
 
+// A disk's Trash whose files/ is a link (to a folder of the home, say) isn't
+// one: emptying it must not delete what the link points at.
+func TestTrashPartsNotLinks(t *testing.T) {
+	f := newTrashFixture(t)
+	precious := filepath.Join(f.home, "Documents")
+	if err := os.MkdirAll(precious, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	keep := filepath.Join(precious, "keep.txt")
+	if err := os.WriteFile(keep, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(f.diskTrash.Files); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(precious, f.diskTrash.Files); err != nil {
+		t.Fatal(err)
+	}
+	for _, td := range findTrashes() {
+		if td.Dir == f.diskTrash.Dir {
+			t.Errorf("found %+v, whose files/ is a link", td)
+		}
+	}
+	if r := purge(context.Background(), []string{filepath.Join(f.diskTrash.Files, "keep.txt")}); r.err == "" {
+		t.Error("purge went through the link")
+	}
+	emptyTrashes(context.Background())
+	if _, err := os.Stat(keep); err != nil {
+		t.Errorf("emptying went through the link: %v", err)
+	}
+}
+
 func TestListTrashes(t *testing.T) {
 	f := newTrashFixture(t)
 	trashed(t, f.homeTrash, "a b.txt", filepath.Join(f.home, "Docs/a%20b.txt"), "x")

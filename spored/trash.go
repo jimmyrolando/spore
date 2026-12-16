@@ -135,6 +135,19 @@ func ownDir(path string, uid int) bool {
 	return ok && int(st.Uid) == uid
 }
 
+// A disk's Trash's files/ and info/, if they're there: real folders and the
+// user's too. A disk made on another machine could have files/ as a link to
+// the home folder, and emptying the Trash would delete what's in it.
+func ownParts(dir string, uid int) bool {
+	for _, sub := range []string{"files", "info"} {
+		path := filepath.Join(dir, sub)
+		if _, err := os.Lstat(path); err == nil && !ownDir(path, uid) {
+			return false
+		}
+	}
+	return true
+}
+
 // Every Trash there is now: the home one first, then each disk's that
 // exists (none is made here: gio trash makes them).
 func findTrashes() []trashDir {
@@ -155,7 +168,7 @@ func findTrashes() []trashDir {
 		}
 		candidates = append(candidates, filepath.Join(top, ".Trash-"+strconv.Itoa(uid)))
 		for _, dir := range candidates {
-			if seen[dir] || !ownDir(dir, uid) {
+			if seen[dir] || !ownDir(dir, uid) || !ownParts(dir, uid) {
 				continue
 			}
 			seen[dir] = true
