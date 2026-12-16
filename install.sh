@@ -85,7 +85,7 @@ case ":$PATH:" in *":$bin:"*) ;; *) echo "Note: $bin isn't in your PATH." ;; esa
 
 # What it needs from the system.
 missing=
-for c in niri matugen ffmpeg ffprobe gio bsdtar pdftoppm cliphist wl-copy ddcutil dconf \
+for c in niri matugen ffmpeg ffprobe gio bsdtar pdftoppm cliphist wl-copy ddcutil dconf wf-recorder slurp \
          udisksctl nmcli bluetoothctl systemctl loginctl curl gawk rofi; do
   command -v "$c" >/dev/null 2>&1 || missing="$missing $c"
 done

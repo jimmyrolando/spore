@@ -40,13 +40,14 @@ ongoing screen captures.
 | `dconf`, `curl`, `gawk`, `rofi`, `kitty` | themes, weather, the launcher |
 | `papirus-icon-theme` | the icons in rofi and GTK apps |
 | `ddcutil` | external monitors' brightness |
+| `wf-recorder`, `slurp` | recording the screen (slurp chooses the part) |
 | `cups` (`lpstat`, `lpadmin`, `ippfind`), `avahi` | the Printers section (finding printers needs Avahi) |
 | PipeWire, NetworkManager, BlueZ, UPower, udisks2 | the Control Center's pages |
 | Noto Sans, JetBrainsMono Nerd Font | the fonts |
 | `go`, only to install (optional) | spored, built by `install.sh`: a browser's "Show in folder" opens Spore Files, and Files' copies, the lock before sleeping and the drives go through it instead of scripts |
 
 On Arch: `quickshell niri matugen ffmpeg glib2 libarchive poppler cliphist
-wl-clipboard bluez-utils adw-gtk-theme papirus-icon-theme dconf curl gawk rofi kitty ddcutil swaylock noto-fonts
+wl-clipboard bluez-utils adw-gtk-theme papirus-icon-theme dconf curl gawk rofi kitty ddcutil wf-recorder slurp swaylock noto-fonts
 ttf-jetbrains-mono-nerd qt6-multimedia qt6-imageformats kimageformats go`
 Plus the services: `pipewire-pulse wireplumber networkmanager bluez upower
 udisks2 mesa` (enable `NetworkManager`, `bluetooth`, `upower` and `udisks2`).

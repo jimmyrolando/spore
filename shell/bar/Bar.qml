@@ -27,6 +27,7 @@ PanelWindow {
     property DrivesService drives: null
     // The laptop's battery, for the battery widget.
     property BatteryService battery: null
+    property ScreenRecorder recorder: null
     // Idle inhibitor (shell.qml's "caffeine").
     property bool caffeine: false
     signal caffeineToggled()
@@ -221,6 +222,7 @@ PanelWindow {
         ScreencastIndicator {
             theme: bar.theme
             compositor: bar.compositor
+            recorder: bar.recorder
         }
     }
 

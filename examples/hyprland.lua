@@ -14,6 +14,8 @@ hl.bind("SUPER + ALT + A", hl.dsp.exec_cmd("spore-ipc appearance toggle"))
 hl.bind("SUPER + ALT + V", hl.dsp.exec_cmd("spore-ipc clipboard toggle"))
 hl.bind("SUPER + ALT + P", hl.dsp.exec_cmd("spore-ipc power toggle"))
 hl.bind("SUPER + ALT + F", hl.dsp.exec_cmd("spore-files"))
+hl.bind("SUPER + ALT + R", hl.dsp.exec_cmd("spore-ipc recording region"))
+hl.bind("SUPER + ALT + SHIFT + R", hl.dsp.exec_cmd("spore-ipc recording screen"))
 
 -- Idle turns the monitors off; a key or the mouse turns them back on.
 hl.config({

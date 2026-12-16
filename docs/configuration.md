@@ -167,6 +167,7 @@ The Control Center opens below the zone of the widget that was clicked
 | `brightness` | `refresh`, `list` (JSON: name and percent per screen), `set <name> <percent>` |
 | `battery` | `status` (JSON: charge, status, Low Power Mode), `lowPower <on\|off\|toggle>`, `simulate <percent> <discharging\|charging\|full\|plugged>` (a fake battery, to try it on a machine without one; its Low Power Mode doesn't touch the system's profile), `real` |
 | `localsend` | `status` (JSON: `on`, `off` or `error`, the name, the error, the requests under way), `accept` and `decline` (the last request, as its notification's buttons) |
+| `recording` | `region` (choose a part of the screen with the mouse and record it), `screen` (record the focused screen); each again stops. `stop`, `status` (`""`, `choosing`, `recording` or `saving`). Videos go to "Screen Recordings" in the Videos folder, and the bar's red dot shows the time: a click on it stops too |
 
 `spore-ipc` is `quickshell ipc --path <the shell's folder> call`: without the
 folder, Quickshell looks in `~/.config/quickshell` and doesn't find the

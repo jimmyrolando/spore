@@ -103,6 +103,8 @@ qs=$(sed -n 's/^export SPORE_QUICKSHELL="\(.*\)"$/\1/p' "$pkg/bin/spore")
 mkdir -p "$tmp/config/spore" "$tmp/state" "$tmp/cache" "$tmp/xdg-state"
 printf '%s' "$repo" > "$tmp/config/spore/dev-path"
 cp "$repo/settings.example.json" "$tmp/config/spore/settings.json"
+# Screen recordings go to this Videos folder, not the real one.
+printf 'XDG_VIDEOS_DIR="%s"\n' "$tmp/videos" > "$tmp/config/user-dirs.dirs"
 # LocalSend receives on a local port (never the real network's 53317), into
 # a folder of the test's.
 ls_port=$((40000 + RANDOM % 10000))
@@ -212,6 +214,32 @@ ipc caffeine enable
 [ "$(ipc caffeine isEnabled)" = true ] || bad "caffeine enable didn't turn it on"
 ipc caffeine disable
 [ "$(ipc caffeine isEnabled)" = false ] || bad "caffeine disable didn't turn it off"
+
+# Recording the screen: two seconds of the nested niri's, then stop. The
+# video has to be there, play (a duration), and be marked limited range
+# (wf-recorder marks it full range and it looked washed out).
+grep -qx recording <<< "$targets" || bad "missing IPC target \"recording\""
+ipc recording screen
+for _ in $(seq 25); do [ "$(ipc recording status)" = recording ] && break; sleep 0.2; done
+if [ "$(ipc recording status)" = recording ]; then
+    sleep 2
+    ipc recording stop
+    for _ in $(seq 50); do [ -z "$(ipc recording status)" ] && break; sleep 0.2; done
+    video=$(ls "$tmp/videos/Screen Recordings/"*.mp4 2>/dev/null | head -n 1)
+    if [ -z "$video" ]; then
+        bad "recording the screen left no video in Screen Recordings"
+    else
+        # The package's ffprobe: the system may have none.
+        ffprobe=$(grep -o '/nix/store/[^:"]*ffmpeg-headless[^:"/]*/bin' "$pkg/bin/spore" | head -n 1)/ffprobe
+        probe=$("$ffprobe" -v error -select_streams v:0 -show_entries stream=color_range:format=duration -of default=nw=1 "$video")
+        grep -q '^color_range=tv$' <<< "$probe" || bad "the recording isn't marked limited range: $probe"
+        dur=$(sed -n 's/^duration=//p' <<< "$probe")
+        awk -v d="$dur" 'BEGIN { exit !(d >= 1) }' || bad "the recording is $dur s long, expected about 2"
+    fi
+    ls -A "$tmp/videos/Screen Recordings" | grep -q '^\.' && bad "recording left its raw file behind"
+else
+    bad "recording screen didn't start: $(ipc recording status)"
+fi
 
 echo "4. Control Center (every page)"
 want='[{"name":"Built-in display","percent":50}]'

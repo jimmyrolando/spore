@@ -6,6 +6,8 @@
   quickshell,
   matugen,
   ffmpeg-headless,
+  wf-recorder,
+  slurp,
   qt6,
   dconf,
   coreutils,
@@ -53,6 +55,10 @@ let
     libarchive
     # Files: pdftoppm and pdfinfo draw a PDF's pages in the quick view.
     poppler-utils
+    # Recording the screen (ScreenRecorder.qml): slurp chooses the part,
+    # wf-recorder records it.
+    wf-recorder
+    slurp
   ];
   # Spore's services, in Go (spored.nix).
   spored = callPackage ./spored.nix { };

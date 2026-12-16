@@ -8,6 +8,13 @@ newest first. A line is added here each time something new reaches `main`.
 
 ### December 16
 
+- **Recording the screen.** `spore-ipc recording region` lets you choose a
+  part of the screen with the mouse and records it; `recording screen`
+  records the whole focused screen (the examples bind them to Mod+Alt+R and
+  Mod+Alt+Shift+R). While it records, the bar's red dot shows the time, and
+  a click on it, or the same keys again, stops. The video goes to Videos →
+  Screen Recordings, and a notification offers Show in Files and Copy. It
+  needs `wf-recorder` and `slurp` (the Nix package brings them).
 - Deleting or restoring in the Trash no longer loads every picture in it
   again: only the row that changed is touched, as in any folder.
 

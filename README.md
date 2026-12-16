@@ -33,6 +33,7 @@ https://github.com/user-attachments/assets/29860ee6-0807-400e-bb00-78f9562862b1
 
 ## What's new
 
+- **Screen recording:** a part of the screen you choose with the mouse, or the whole one, from a shortcut; the bar shows a red dot with the time, and the video ends up in Videos → Screen Recordings.
 - **LocalSend:** receive files and text from the LocalSend app on an iPhone, a Mac or Android, with Accept and Decline in a notification.
 - **Battery:** the charge in the bar and a Control Center page, with a macOS-style Low Power Mode and low battery warnings.
 - **AppImages widget:** a list of the AppImages in a folder, newest version of each.

@@ -760,6 +760,34 @@ ShellRoot {
         }
     }
 
+    // Recording the screen (see ScreenRecorder.qml).
+    ScreenRecorder {
+        id: screenRecorder
+        notifications: notificationService
+        accent: sessionTheme.accent
+    }
+
+    // qs ipc call recording region | screen | stop | status
+    IpcHandler {
+        target: "recording"
+        // Choose a part with the mouse and record it; again, stop.
+        function region(): void {
+            screenRecorder.toggle("region", "")
+        }
+        // Record the focused screen; again, stop.
+        function screen(): void {
+            const focused = sessionCompositor.workspaces.find(w => w.focused)
+            screenRecorder.toggle("screen", focused ? focused.output : "")
+        }
+        function stop(): void {
+            screenRecorder.stop()
+        }
+        // "" (not recording), "choosing", "recording" or "saving".
+        function status(): string {
+            return screenRecorder.phase
+        }
+    }
+
     NotificationPopups {
         theme: sessionTheme
         service: notificationService
@@ -1064,6 +1092,7 @@ ShellRoot {
             notifications: notificationService
             drives: drivesService
             battery: batteryService
+            recorder: screenRecorder
             onCaffeineToggled: root.caffeine = !root.caffeine
             onAboutRequested: root.aboutOpen = !root.aboutOpen
             onClipboardRequested: root.clipboardOpen = !root.clipboardOpen

@@ -14,6 +14,10 @@ binds {
     Mod+Alt+V hotkey-overlay-title="Clipboard history" { spawn "spore-ipc" "clipboard" "toggle"; }
     Mod+Alt+P hotkey-overlay-title="Power menu" { spawn "spore-ipc" "power" "toggle"; }
     Mod+Alt+F hotkey-overlay-title="Files" { spawn "spore-files"; }
+    // Record a part of the screen (chosen with the mouse) or the whole one;
+    // the same keys again stop. Like Cmd+Shift+5 on a Mac.
+    Mod+Alt+R hotkey-overlay-title="Record a part of the screen" { spawn "spore-ipc" "recording" "region"; }
+    Mod+Alt+Shift+R hotkey-overlay-title="Record the screen" { spawn "spore-ipc" "recording" "screen"; }
 }
 
 // The window borders in Spore's palette. At the end of the file, so they win

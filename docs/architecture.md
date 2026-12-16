@@ -56,6 +56,7 @@ decides.
 | `DrivesService.qml` | external drives (udisks): mount, unmount, eject; and, for Files, the internal disks' volumes worth opening (with their `/etc/fstab` folder) |
 | `BatteryService.qml` | the laptop's battery (UPower), Low Power Mode (the Power Saver profile, on by itself at `battery.lowPowerAt`) and the low battery warnings; `qs ipc call battery simulate` fakes one for testing |
 | `LocalSendService.qml` | receiving files from the LocalSend app: turns spored's receiver on (`localsend.enabled`) and shows its requests, progress and messages as the shell's own notifications, with buttons |
+| `ScreenRecorder.qml` | recording the screen: a part chosen with slurp, or the focused screen, with wf-recorder, into "Screen Recordings" in the Videos folder; when it stops, ffmpeg fixes the color marks (a copy, no new encoding) and a notification offers Show in Files and Copy. The bar's screencast dot shows the time and stops it |
 | `SystemTheme.qml` | carries the palette and mode to GTK, kitty, rofi, Zed… ([appearance](appearance.md)) |
 | `Idle.qml` | lock, turn off monitors and suspend on idle, and lock before any sleep |
 
