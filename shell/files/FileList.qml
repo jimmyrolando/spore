@@ -2,7 +2,8 @@ import QtQuick
 import "../common"
 import "fileutil.js" as Util
 
-// The open folder as a list with columns: name, size, kind and modified.
+// The open folder as a list with columns: name, size, kind and modified
+// (in the Trash, when each thing was deleted).
 // A click on a column's title sorts by it (again: the other way around).
 // Clicks and drags work like the grid's (EntryArea.qml); a folder takes what's
 // dropped on it.
@@ -125,7 +126,7 @@ ListView {
             }
             ColumnTitle {
                 width: root.dateWidth
-                label: "Modified"
+                label: root.folderModel.trashMerged ? "Deleted" : "Modified"
                 column: "modified"
             }
         }
@@ -217,7 +218,8 @@ ListView {
                 width: root.dateWidth
                 anchors.verticalCenter: parent.verticalCenter
                 leftPadding: 8
-                text: Util.shortDate(row.fileModified, root.timeFormat)
+                text: root.folderModel.trashMerged ? root.folderModel.deletedText(row.fileName, root.timeFormat)
+                    : Util.shortDate(row.fileModified, root.timeFormat)
                 color: root.theme.muted
             }
         }

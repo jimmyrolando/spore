@@ -181,7 +181,9 @@ Something deleted on another disk (a USB drive, a second disk) goes to that
 disk's own Trash, and the Trash place shows it too: restoring it puts it
 back on its disk, and **Empty Trash** empties every Trash, saying how much
 it frees on each disk. A name taken by something in another Trash shows
-with the disk's name after it ("photo.jpg (T5)"). This needs spored (see
+with the disk's name after it ("photo.jpg (T5)"). In the list view the date
+column is **Deleted**, when each thing went to the Trash: sorted by it,
+newest first, what you just deleted is at the top. This needs spored (see
 [spored](../spored/README.md)); without it, only the home Trash shows.
 
 Outside it, **Delete for good** (Shift+Delete, or the menu) skips the Trash:

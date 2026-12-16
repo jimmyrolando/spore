@@ -25,7 +25,8 @@ QtObject {
     property bool showHidden: false
     // Part of the name, case-insensitive ("" = everything).
     property string filterText: ""
-    // "name" | "size" | "modified" | "kind"
+    // "name" | "size" | "modified" | "kind" (in the merged Trash, "modified"
+    // is when it was deleted: see fillTrash)
     property string sortBy: "name"
     property bool descending: false
 
@@ -168,7 +169,8 @@ QtObject {
                     }
                     byName[name] = { path: e.path, origin: e.origin, deleted: e.deleted, disk: t.disk }
                     items.push({ fileName: name, filePath: e.path, fileIsDir: e.isDir, fileSize: e.size,
-                        fileModified: new Date(e.modified), suffix: Util.extension(e.name) })
+                        fileModified: new Date(e.modified), suffix: Util.extension(e.name),
+                        deleted: root.deletionTime(e.deleted) })
                 }
             }
         }
@@ -176,10 +178,12 @@ QtObject {
         // the name ("img2" before "img10").
         const sign = descending ? -1 : 1
         items.sort((a, b) => {
-            if (a.fileIsDir !== b.fileIsDir) return a.fileIsDir ? -1 : 1
+            // By when it was deleted, folders and files mix: what was deleted
+            // last is at the top (or the bottom), whatever it is.
+            if (sortBy !== "modified" && a.fileIsDir !== b.fileIsDir) return a.fileIsDir ? -1 : 1
             let order = 0
             if (sortBy === "size") order = a.fileSize - b.fileSize
-            else if (sortBy === "modified") order = a.fileModified - b.fileModified
+            else if (sortBy === "modified") order = a.deleted - b.deleted
             else if (sortBy === "kind") order = Util.naturalCompare(a.suffix, b.suffix)
             if (order !== 0) return sign * order
             return (sortBy === "name" ? sign : 1) * Util.naturalCompare(a.fileName, b.fileName)
@@ -190,6 +194,20 @@ QtObject {
             fileName: i.fileName, filePath: i.filePath, fileIsDir: i.fileIsDir, fileSize: i.fileSize, fileModified: i.fileModified
         })))
         changed()
+    }
+
+    // A .trashinfo's DeletionDate ("2026-12-16T16:12:05", local time) in ms;
+    // 0 if it has none (it sorts as the oldest).
+    function deletionTime(text: string): real {
+        const time = text ? new Date(text).getTime() : NaN
+        return isNaN(time) ? 0 : time
+    }
+
+    // When the merged Trash's entry called `name` was deleted, for the list's
+    // date column ("" if its .trashinfo doesn't say).
+    function deletedText(name: string, timeFormat: string): string {
+        const time = trashByName[name] ? deletionTime(trashByName[name].deleted) : 0
+        return time ? Util.shortDate(new Date(time), timeFormat) : ""
     }
 
     // Where the entry called `name` is.

@@ -14,6 +14,10 @@ newest first. A line is added here each time something new reaches `main`.
   space. Now the Trash place shows every disk's, restoring puts things
   back on their disk, and Empty Trash empties them all and says how much
   it frees on each. It's done by spored.
+- **The Trash's date column is when you deleted it.** In the list view
+  it's called Deleted and sorts by that, files and folders together, so
+  what you just deleted is at the top instead of lost among hundreds of
+  older things by their modified date.
 
 ### December 14
 
