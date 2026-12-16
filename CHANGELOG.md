@@ -4,7 +4,7 @@ Spore is my daily driver, and it grows with what I find I'm missing. This is
 what has been added since [v0.1.0](https://github.com/jimmyrolando/spore/releases/tag/v0.1.0),
 newest first. A line is added here each time something new reaches `main`.
 
-## Unreleased
+## v0.4.0, December 16, 2026
 
 ### December 16
 
@@ -18,6 +18,10 @@ newest first. A line is added here each time something new reaches `main`.
   it's called Deleted and sorts by that, files and folders together, so
   what you just deleted is at the top instead of lost among hundreds of
   older things by their modified date.
+- **NixOS 26.11.** Spore's flake now builds with a newer nixpkgs: on 26.11,
+  the Quickshell from the old one couldn't start OpenGL with the system's
+  Mesa and no window opened. It only hit flakes that don't make Spore's
+  nixpkgs follow their own.
 
 ### December 14
 
