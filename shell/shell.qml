@@ -421,6 +421,13 @@ ShellRoot {
     // click only closed them. The windows below are loaded only while there's
     // a monitor: they go away with it and the open ones come back with it.
     readonly property bool hasOutputs: Quickshell.screens.some(s => s.name !== "")
+    // Where the bar ends: panels and notifications open below it. The bar is 36
+    // tall, or as tall as a camera notch (DisplayCutouts.qml), plus 6 when it
+    // floats.
+    readonly property int barBottom: Math.max(36, ...Quickshell.screens.map(s => {
+        const n = displayCutouts.forScreen(s)
+        return n ? n.top : 0
+    })) + (shellSettings.barStyle === "floating" ? 6 : 0)
 
     // --- Settings and the wallpaper strip ------------------------------
     // Only one thing open at a time: "closed", "window" (SettingsWindow) or
@@ -577,7 +584,7 @@ ShellRoot {
         PowerMenu {
             theme: sessionTheme
             monitor: systemMonitor
-            topOffset: 36 + (shellSettings.barStyle === "floating" ? 6 : 0)
+            topOffset: root.barBottom
             onCloseRequested: root.powerMenuOpen = false
             onActionChosen: (action) => root.runPowerAction(action)
         }
@@ -795,7 +802,7 @@ ShellRoot {
     NotificationPopups {
         theme: sessionTheme
         service: notificationService
-        topOffset: 36 + (shellSettings.barStyle === "floating" ? 6 : 0)
+        topOffset: root.barBottom
     }
 
     // --- Control Center (ControlCenter.qml) ---
@@ -873,7 +880,7 @@ ShellRoot {
             side: root.controlCenterSide
             tab: root.controlCenterTab
             // The bar's height (Bar.qml: 36, +6 of margin if it floats).
-            topOffset: 36 + (shellSettings.barStyle === "floating" ? 6 : 0)
+            topOffset: root.barBottom
             heroSource: root.wallpaperHero
             weather: lockScreen.weather
             notifications: notificationService
