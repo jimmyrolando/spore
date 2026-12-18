@@ -27,6 +27,9 @@ Scope {
             clockFormat: "ddd MMM dd  hh:mm",
             opacity: 1.0,
             style: "full",
+            // On a screen with a camera notch (DisplayCutouts.qml), the side of
+            // it the center group goes to: "right" or "left".
+            notchSide: "right",
             // Widgets per zone. Each inner group is a capsule; what isn't listed isn't
             // shown. In "center", the group with the workspaces sits at the exact
             // center (if there's none, the middle one).
@@ -107,6 +110,8 @@ Scope {
     property real barOpacity: defaults.bar.opacity
     // Shape: "full" | "floating" | "pill" (see Bar.qml).
     property string barStyle: defaults.bar.style
+    // "right" | "left": the center's side of a camera notch (see Bar.qml).
+    property string barNotchSide: defaults.bar.notchSide
     // The bar's widgets per zone (see defaults.bar.layout and Bar.qml).
     readonly property var barWidgets: ["launcher", "about", "controlCenter", "activeWindow", "apps", "system", "cpu", "memory", "gpu", "workspaces",
         "clipboard", "appImages", "audio", "bluetooth", "network", "idleInhibitor", "screencast", "notifications", "drives", "battery", "clock", "power"]
@@ -196,7 +201,7 @@ Scope {
     function save(changes: var): void {
         const s = {
             idle: { lockAfter: lockAfter, screenOffAfter: screenOffAfter, suspendAfter: suspendAfter, caffeineLockAfter: caffeineLockAfter, caffeineScreenOffAfter: caffeineScreenOffAfter },
-            bar: { launcher: launcher, clockFormat: clockFormat, opacity: barOpacity, style: barStyle, layout: barLayout, widgetOptions: widgetOptions },
+            bar: { launcher: launcher, clockFormat: clockFormat, opacity: barOpacity, style: barStyle, notchSide: barNotchSide, layout: barLayout, widgetOptions: widgetOptions },
             picker: { wallpaperDir: wallpaperDirRaw },
             wallpaper: { transition: wallpaperTransition, videos: videoWallpapers },
             lock: { weather: lockWeather, units: lockUnits },
@@ -278,6 +283,7 @@ Scope {
         clockFormat = get("bar", "clockFormat")
         barOpacity = Math.max(0, Math.min(1, get("bar", "opacity")))
         barStyle = ["full", "floating", "pill"].includes(get("bar", "style")) ? get("bar", "style") : defaults.bar.style
+        barNotchSide = ["left", "right"].includes(get("bar", "notchSide")) ? get("bar", "notchSide") : defaults.bar.notchSide
         const layout = cleanLayout(get("bar", "layout"))
         if (!same(barLayout, layout)) barLayout = layout
         const opts = get("bar", "widgetOptions")

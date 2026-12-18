@@ -24,6 +24,9 @@ PanelWindow {
     property string currentWallpaperSource: ""
     // The lockscreen's: to show the time zone's city.
     property Weather weather: null
+    // Camera notches (DisplayCutouts.qml): the side setting shows only with one.
+    property DisplayCutouts cutouts: null
+    readonly property bool hasNotch: cutouts !== null && Quickshell.screens.some(s => cutouts.forScreen(s) !== null)
     // "dark", "light" or "auto" (theme.mode is the one applied).
     property string modeSetting: "dark"
     property string autoModeHint: ""
@@ -280,6 +283,7 @@ PanelWindow {
         case "warnAt": return settings.batteryWarnAt
         case "criticalAt": return settings.batteryCriticalAt
         case "style": return settings.barStyle
+        case "notchSide": return settings.barNotchSide
         case "opacity": return settings.barOpacity
         case "clockFormat": return settings.clockFormat
         case "fontInterface": return settings.fontInterface
@@ -341,6 +345,7 @@ PanelWindow {
             settings.save({ battery: { [key]: v } })
             break
         case "style": settings.save({ bar: { style: v } }); break
+        case "notchSide": settings.save({ bar: { notchSide: v } }); break
         case "opacity": settings.save({ bar: { opacity: v } }); break
         case "clockFormat": settings.save({ bar: { clockFormat: v } }); break
         case "fontInterface": settings.save({ fonts: { interface: v } }); break
@@ -493,6 +498,10 @@ PanelWindow {
         for (const z in out)
             if (out[z].length === 0)
                 out[z] = [{ key: "widget", type: "empty", label: z === "hidden" ? "Every widget is on the bar" : "No widgets here" }]
+        // A screen with a camera notch: which side of it the center goes to.
+        if (hasNotch)
+            out.center = [{ key: "notchSide", label: "Beside the notch", hint: "Where the center widgets go on a screen with a camera notch",
+                type: "segmented", options: [{ value: "left", label: "Left" }, { value: "right", label: "Right" }] }].concat(out.center)
         return out
     }
 

@@ -405,25 +405,27 @@ PanelWindow {
         return i >= 0 ? i : Math.floor((groups.length - 1) / 2)
     }
 
-    // With a camera housing in the middle, the center group goes just right of
-    // it (as a Mac's menu bar leaves the notch alone) and the ones before it
-    // just left of it.
+    // With a camera housing in the middle, the center group goes just beside it
+    // (bar.notchSide: right by default, as a Mac's menu bar leaves the notch
+    // alone), and the groups that would cross it to its other side.
+    readonly property bool notchLeft: settings.barNotchSide === "left"
+
     Zone {
-        x: bar.notch ? bar.notch.left - 6 - width : centerGroup.x - 6 - width
+        x: bar.notch && !bar.notchLeft ? bar.notch.left - 6 - width : centerGroup.x - 6 - width
         anchors.verticalCenter: parent.verticalCenter
         groups: bar.layout.center.slice(0, Math.max(0, bar.centerIndex))
     }
 
     Zone {
         id: centerGroup
-        x: bar.notch ? bar.notch.right + 6 : Math.round((parent.width - width) / 2)
+        x: !bar.notch ? Math.round((parent.width - width) / 2)
+            : bar.notchLeft ? bar.notch.left - 6 - width : bar.notch.right + 6
         anchors.verticalCenter: parent.verticalCenter
         groups: bar.centerIndex >= 0 && bar.layout.center.length > 0 ? [bar.layout.center[bar.centerIndex]] : []
     }
 
     Zone {
-        anchors.left: centerGroup.right
-        anchors.leftMargin: 6
+        x: bar.notch && bar.notchLeft ? bar.notch.right + 6 : centerGroup.x + centerGroup.width + 6
         anchors.verticalCenter: parent.verticalCenter
         groups: bar.layout.center.slice(bar.centerIndex + 1)
     }

@@ -74,6 +74,7 @@ same strip directly.
 | `bar.launcher` | `["rofi", "-show", "drun"]` | the `launcher` widget's command |
 | `bar.clockFormat` | `"ddd MMM dd  hh:mm"` | a `Qt.formatDateTime` format; what comes before the first double space is the date (in a muted tone) and what comes after, the time |
 | `bar.style` | `"full"` | the shape: `"full"` (edge to edge), `"floating"` (detached from the edges, with rounded corners) or `"pill"` (a pill) |
+| `bar.notchSide` | `"right"` | on a screen with a camera notch (a VM filling a MacBook's panel), the side of it the center widgets go to: `"right"` or `"left"` |
 | `bar.opacity` | `1.0` | the bar's background, from `0.0` (no background: only the capsules over the wallpaper) to `1.0` (solid) |
 | `bar.layout` | see below | the widgets per zone |
 | `bar.widgetOptions` | `{}` | each widget's options, e.g. `{ "activeWindow": { "showIcon": false } }`; in Settings → Bar, with the gear on its row |

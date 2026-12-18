@@ -992,6 +992,7 @@ ShellRoot {
             wallpapers: wallpaperService
             activeSection: root.settingsSection
             weather: lockScreen.weather
+            cutouts: displayCutouts
             currentWallpaperSource: root.wallpaperSource
             modeSetting: root.themeModeSetting
             autoModeHint: root.autoModeHint
