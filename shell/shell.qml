@@ -638,6 +638,10 @@ ShellRoot {
         id: systemMonitor
     }
 
+    DisplayCutouts {
+        id: displayCutouts
+    }
+
     // Video wallpapers: they play in a separate process that exits when done
     // (see VideoPlayer.qml). Every time videoPlayCount goes up (when chosen, at
     // startup and on unlock) it plays once.
@@ -1093,6 +1097,7 @@ ShellRoot {
             drives: drivesService
             battery: batteryService
             recorder: screenRecorder
+            cutouts: displayCutouts
             onCaffeineToggled: root.caffeine = !root.caffeine
             onAboutRequested: root.aboutOpen = !root.aboutOpen
             onClipboardRequested: root.clipboardOpen = !root.clipboardOpen

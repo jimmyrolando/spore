@@ -28,6 +28,9 @@ PanelWindow {
     // The laptop's battery, for the battery widget.
     property BatteryService battery: null
     property ScreenRecorder recorder: null
+    // The camera housing of this screen, if one covers its top (a MacBook's
+    // notch, DisplayCutouts.qml).
+    property DisplayCutouts cutouts: null
     // Idle inhibitor (shell.qml's "caffeine").
     property bool caffeine: false
     signal caffeineToggled()
@@ -74,8 +77,17 @@ PanelWindow {
         right: bar.style === "full" ? 0 : bar.floating ? 8 : 16
     }
 
-    // Design 3a enlarged: 36 tall, 28 capsules (the design: 32 and 24).
-    implicitHeight: 36
+    // Design 3a enlarged: 36 tall, 28 capsules (the design: 32 and 24). As
+    // tall as the camera housing at least.
+    implicitHeight: Math.max(36, notch ? notch.top : 0)
+
+    // The housing in the bar's own coordinates ({ top, left, right }), or null.
+    // Nothing is drawn under it: the center goes beside it.
+    readonly property var notch: {
+        const n = cutouts ? cutouts.forScreen(screen) : null
+        if (!n) return null
+        return { top: n.top, left: n.left - margins.left, right: n.right - margins.left }
+    }
     // The background is painted by `background`, so it can be shaped.
     color: "transparent"
 
@@ -393,16 +405,19 @@ PanelWindow {
         return i >= 0 ? i : Math.floor((groups.length - 1) / 2)
     }
 
+    // With a camera housing in the middle, the center group goes just right of
+    // it (as a Mac's menu bar leaves the notch alone) and the ones before it
+    // just left of it.
     Zone {
-        anchors.right: centerGroup.left
-        anchors.rightMargin: 6
+        x: bar.notch ? bar.notch.left - 6 - width : centerGroup.x - 6 - width
         anchors.verticalCenter: parent.verticalCenter
         groups: bar.layout.center.slice(0, Math.max(0, bar.centerIndex))
     }
 
     Zone {
         id: centerGroup
-        anchors.centerIn: parent
+        x: bar.notch ? bar.notch.right + 6 : Math.round((parent.width - width) / 2)
+        anchors.verticalCenter: parent.verticalCenter
         groups: bar.centerIndex >= 0 && bar.layout.center.length > 0 ? [bar.layout.center[bar.centerIndex]] : []
     }
 

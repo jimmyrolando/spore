@@ -6,6 +6,14 @@ newest first. A line is added here each time something new reaches `main`.
 
 ## Unreleased
 
+### December 18
+
+- **A MacBook's notch.** In a VM that fills a MacBook's whole screen
+  (vzdesk's full screen beside the camera), the bar leaves the camera free:
+  the workspaces go just right of it and the center's other groups just left
+  of it. vzdesk says where the camera is in `/run/vzdesk/display-cutouts.json`;
+  without that file the bar is as before.
+
 ### December 16
 
 - **Recording the screen.** `spore-ipc recording region` lets you choose a
